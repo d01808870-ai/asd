@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>БОГДАН НА ЗАБРОШКЕ «ЧИКАГО»</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { overflow:hidden; background:#000; font-family:'Segoe UI', Arial, sans-serif; color:#fff; }
+  #c { position:fixed; inset:0; }
+  .panel { position:fixed; background:rgba(10,10,14,.92); border:2px solid #444; border-radius:10px; padding:20px; display:none; z-index:20; }
+  .panel h2 { margin-bottom:12px; color:#ffd24a; }
+  .btn { display:inline-block; background:#2b2b33; border:1px solid #666; color:#fff; padding:8px 16px; margin:4px; border-radius:6px; cursor:pointer; font-size:14px; }
+  .btn:hover { background:#3d3d49; border-color:#ffd24a; }
+  .btn:disabled { opacity:.4; cursor:default; }
+  #shop { top:50%; left:50%; transform:translate(-50%,-50%); width:460px; }
+  #settings { top:50%; left:50%; transform:translate(-50%,-50%); width:420px; }
+  #achievements { top:50%; left:50%; transform:translate(-50%,-50%); width:480px; max-height:70vh; overflow:auto; }
+  .ach { display:flex; align-items:center; gap:10px; padding:8px; margin:6px 0; background:#1a1a22; border-radius:6px; opacity:.45; }
+  .ach.done { opacity:1; border:1px solid #ffd24a; }
+  .ach .ico { font-size:26px; }
+  #hud { position:fixed; top:10px; left:10px; z-index:10; background:rgba(0,0,0,.55); padding:10px 14px; border-radius:8px; font-size:15px; line-height:1.6; }
+  #topbtns { position:fixed; top:10px; right:10px; z-index:10; }
+  #crosshair { position:fixed; left:50%; top:50%; width:6px; height:6px; margin:-3px; background:#fff; border-radius:50%; opacity:.7; z-index:5; }
+  #dialog { position:fixed; left:50%; bottom:6%; transform:translateX(-50%); width:min(680px,90vw); background:rgba(8,8,12,.95); border:2px solid #ffd24a; border-radius:12px; padding:18px; z-index:15; display:none; }
+  #dName { color:#ffd24a; font-weight:bold; margin-bottom:8px; font-size:17px; }
+  #dText { font-size:16px; margin-bottom:14px; min-height:44px; }
+  #toast { position:fixed; top:70px; left:50%; transform:translateX(-50%); background:rgba(20,20,26,.95); border:2px solid #ffd24a; padding:12px 22px; border-radius:10px; z-index:30; display:none; font-size:16px; }
+  #startScreen { position:fixed; inset:0; background:#0a0a10; z-index:50; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  #startScreen h1 { font-size:42px; color:#ffd24a; margin-bottom:10px; text-align:center; }
+  #startScreen p { color:#aaa; margin-bottom:30px; text-align:center; line-height:1.7; }
+  #intro { position:fixed; left:50%; bottom:12%; transform:translateX(-50%); z-index:12; background:rgba(0,0,0,.6); padding:8px 16px; border-radius:8px; }
+  label { display:block; margin:10px 0 4px; color:#ccc; font-size:14px; }
+  select, input[type=range] { width:100%; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="crosshair"></div>
+
+<div id="hud">
+  💰 Монеты: <b id="coins">0</b><br>
+  ❤️ Здоровье: <b id="hp">100</b><br>
+  ⚡ Скорость: <b id="spdLvl">1</b> | 💪 Сила: <b id="strLvl">1</b>
+</div>
+<div id="topbtns">
+  <button class="btn" onclick="toggle('shop')">🛒 Магазин [M]</button>
+  <button class="btn" onclick="toggle('achievements')">🏆 Достижения [N]</button>
+  <button class="btn" onclick="toggle('settings')">⚙ Настройки [Esc]</button>
+</div>
+<div id="intro">WASD — ходьба, Мышь — камера, E — говорить, Shift — бег</div>
+
+<div id="dialog">
+  <div id="dName"></div>
+  <div id="dText"></div>
+  <div id="dBtns"></div>
+</div>
+
+<div id="shop" class="panel">
+  <h2>🛒 Магазин у Серого</h2>
+  <p style="color:#aaa;margin-bottom:10px">«Чё надо, Богдан? Только не беси.»</p>
+  <div id="shopItems"></div>
+  <br><button class="btn" onclick="toggle('shop')">Закрыть</button>
+</div>
+
+<div id="achievements" class="panel">
+  <h2>🏆 Достижения</h2>
+  <div id="achList"></div>
+  <br><button class="btn" onclick="toggle('achievements')">Закрыть</button>
+</div>
+
+<div id="settings" class="panel">
+  <h2>⚙ Настройки</h2>
+  <label>Качество графики</label>
+  <select id="sQuality">
+    <option value="low">Низкое</option>
+    <option value="med">Среднее</option>
+    <option value="high" selected>Высокое</option>
+  </select>
+  <label>Тени</label>
+  <select id="sShadows"><option value="1" selected>Вкл</option><option value="0">Выкл</option></select>
+  <label>Туман</label>
+  <select id="sFog"><option value="1" selected>Вкл</option><option value="0">Выкл</option></select>
+  <label>Чувствительность мыши: <span id="sensVal">1.0</span></label>
+  <input type="range" id="sSens" min="0.3" max="3" step="0.1" value="1">
+  <label>Громкость: <span id="volVal">30</span>%</label>
+  <input type="range" id="sVol" min="0" max="100" step="5" value="30">
+  <label><input type="checkbox" id="sFovChk" checked> Широкий FOV</label>
+  <br><button class="btn" onclick="toggle('settings')">Закрыть</button>
+</div>
+
+<div id="toast"></div>
+
+<div id="startScreen">
+  <h1>ЗАБРОШКА «ЧИКАГО»</h1>
+  <p>Богдан пришёл на заброшку «Чикаго».<br>Внутри — охранник и борзые пацаны.<br>Зарабатывай монеты, качайся, стань главным.</p>
+  <button class="btn" style="font-size:20px;padding:14px 40px" onclick="startGame()">▶ ИГРАТЬ</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script>
+// ============ БАЗА ============
+let scene, camera, renderer, clock;
+let sens = 1.0, shadowOn = true, fogOn = true, fovWide = true, quality='high';
+const player = { x:0, z:20, ry:0, pitch:0, speed:6, hp:100, coins:0, strLvl:1, spdLvl:1 };
+const keys = {};
+let paused = false, started = false, pointerLocked = false;
+const RES = { shadow:2048, fogDist:60, pixel:1 };
+
+// ============ NPC ============
+const npcs = [];
+const dialogTrees = {
+  guard: {
+    name: "👮 Охранник Петрович",
+    start: "Ты чё тут забыл, мелкий? Это заброшка «Чикаго», тут не гуляют. Ладно... вижу ты не лох. Работай аккуратно.",
+    options: [
+      { t:"Кто тут вообще обитает?", r:"Да тут эти борзые пацаны, Серый главник. Держись от них подальше... или завали их авторитет. Монеты за стёб давай.", go:'guard2' },
+      { t:"А мне нельзя сюда?", r:"Мне-то пофиг, я зарплату не получаю по полгода. Но если что пропадёт — спрошу с тебя.", go:null },
+      { t:"Ничего, я ухожу.", r:"Иди, иди. И фонарик купи у Серого, а то темновато.", go:null }
+    ]
+  },
+  seryi: {
+    name: "🕶 Серый (главный борзый)",
+    start: "О, гляньте, Богдан припёрся на наш Чикаго. Чё, герой? Хех. Ладно, если монеты есть — торговаться будем.",
+    options: [
+      { t:"Я не боюсь вас.", r:"Дерзкий. Мне такое нравится... пока. Заработай 50 монет — и поговорим по-другому.", go:null },
+      { t:"Где тут можно разжиться?", r:"По заброшке валяются монеты и болты. Собирай. Ещё даю за то, что моих пацанов послушаешь.", go:null },
+      { t:"Пока, Серый.", r:"Давай, не скучай.", go:null }
+    ]
+  },
+  vitya: {
+    name: "🧢 Витёк (борзый пацан)",
+    start: "Чё смотришь? Ты ваще кто такой, чтобы на меня смотреть? А, Богдан... ну ладно, ты норм кажись.",
+    options: [
+      { t:"Сам ты чё смотришь?", r:"Ооо, борзый! Уважаю. Держи 10 монет за смелость, мелкий.", money:10, once:true, go:null },
+      { t:"Мир, братан.", r:"Мир, чё. Если Серый будет грузить — скажи, что ты с меня.", go:null },
+      { t:"Ничего.", r:"Тогда и разговора нет.", go:null }
+    ]
+  },
+  kostya: {
+    name: "🔩 Костыль (борзый пацан)",
+    start: "Я тут главный по болтам. Хех. Чё надо?",
+    options: [
+      { t:"Болты собираешь?", r:"Ага, редкие. За каждый найденный болт Серый платит. Собери 5 штук — красавчик.", go:null },
+      { t:"Отдай болты!", r:"Ха! Попробуй отбери. Шутка. Ладно, держи трёху на болты: 15 монет.", money:15, once:true, go:null },
+      { t:"Пока.", r:"Ага.", go:null }
+    ]
+  },
+  lesha: {
+    name: "🎧 Лёха (борзый пацан)",
+    start: "Тише ты... я тут слушаю, как ветер гуляет по Чикаго. Красота.",
+    options: [
+      { t:"Чё тут красивого?", r:"Атмосфера, чё. Не звень. За то, что послушал меня, держи 5 монет.", money:5, once:true, go:null },
+      { t:"Музыка — это сила.", r:"Во! Понял меня. Мы с тобой найдём общий язык.", go:null },
+      { t:"Ладно, я пошёл.", r:"Тихо уходи.", go:null }
+    ]
+  }
+};
+
+// ============ ДОСТИЖЕНИЯ ============
+const achDefs = [
+  { id:'enter', ico:'🚪', name:'Первый шаг', desc:'Прийти на заброшку «Чикаго»' },
+  { id:'talk1', ico:'💬', name:'Разговорник', desc:'Поговорить с любым пацаном' },
+  { id:'talkAll', ico:'🗣', name:'Со всеми на ты', desc:'Поговорить со всеми 5 NPC' },
+  { id:'coins50', ico:'💰', name:'Богатей', desc:'Собрать 50 монет' },
+  { id:'coins150', ico:'💎', name:'Мажор заброшки', desc:'Собрать 150 монет' },
+  { id:'bolts5', ico:'🔩', name:'Болт-мастер', desc:'Найти 5 болтов' },
+  { id:'upgrade', ico:'⬆', name:'Апгрейд', desc:'Купить первое улучшение' },
+  { id:'boss', ico:'👑', name:'Главный на Чикаго', desc:'Купить улучшение 3 уровня силы' }
+];
+const achDone = {};
+function unlock(id){
+  if (achDone[id]) return;
+  achDone[id] = true;
+  const a = achDefs.find(x=>x.id===id);
+  toast('🏆 Достижение: ' + a.name);
+  renderAch();
+  beep(880, 0.15);
+}
+function renderAch(){
+  document.getElementById('achList').innerHTML = achDefs.map(a =>
+    `<div class="ach ${achDone[a.id]?'done':''}"><span class="ico">${a.ico}</span><div><b>${a.name}</b><br><small style="color:#999">${a.desc}</small></div></div>`
+  ).join('');
+}
+
+// ============ МАГАЗИН ============
+const upgrades = [
+  { id:'spd', name:'⚡ Кроссовки (скорость)', base:30, lvl:1, max:5, apply:p=>p.speed=6+p.spdLvl*1.5 },
+  { id:'str', name:'💪 Сила (авторитет)', base:40, lvl:1, max:3, apply:p=>{} },
+  { id:'hp', name:'❤️ Бронежилет', base:50, lvl:1, max:3, apply:()=>{ player.hp=100; } },
+  { id:'torch', name:'🔦 Фонарик', base:35, lvl:0, max:1, apply:()=>setTorch(true) }
+];
+function renderShop(){
+  document.getElementById('shopItems').innerHTML = upgrades.map(u => {
+    const cost = Math.round(u.base * Math.pow(2, u.lvl));
+    const maxed = u.lvl >= u.max;
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px;margin:6px 0;background:#1a1a22;border-radius:6px">
+      <div>${u.name} — ур. ${u.lvl}/${u.max}</div>
+      <button class="btn" ${maxed||player.coins<cost?'disabled':''} onclick="buy('${u.id}')">${maxed?'MAX':cost+' 💰'}</button>
+    </div>`;
+  }).join('');
+  document.getElementById('coins').textContent = player.coins;
+  document.getElementById('spdLvl').textContent = player.spdLvl;
+  document.getElementById('strLvl').textContent = player.strLvl;
+  document.getElementById('hp').textContent = player.hp;
+}
+function buy(id){
+  const u = upgrades.find(x=>x.id===id);
+  const cost = Math.round(u.base * Math.pow(2, u.lvl));
+  if (player.coins < cost || u.lvl >= u.max) return;
+  player.coins -= cost; u.lvl++;
+  if (id==='spd') player.spdLvl = u.lvl;
+  if (id==='str') player.strLvl = u.lvl;
+  u.apply();
+  unlock('upgrade');
+  if (id==='str' && player.strLvl>=3) unlock('boss');
+  renderShop(); toast('Куплено: ' + u.name);
+  beep(520, 0.1);
+}
+
+// ============ ЗВУК ============
+let actx, master;
+function initAudio(){
+  actx = new (window.AudioContext||window.webkitAudioContext)();
+  master = actx.createGain(); master.gain.value = 0.3; master.connect(actx.destination);
+}
+function beep(freq, dur){
+  if (!actx) return;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.value = freq; o.type='sine';
+  g.gain.setValueAtTime(0.2, actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime+dur);
+  o.connect(g); g.connect(master); o.start(); o.stop(actx.currentTime+dur);
+}
+
+// ============ УВЕДОМЛЕНИЕ ============
+let toastTimer;
+function toast(t){
+  const el = document.getElementById('toast');
+  el.textContent = t; el.style.display='block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>el.style.display='none', 3000);
+}
+
+// ============ ДИАЛОГИ ============
+let currentNpc = null, talkedTo = new Set();
+function openDialog(key){
+  const d = dialogTrees[key];
+  currentNpc = { key, tree:d };
+  document.getElementById('dialog').style.display='block';
+  document.getElementById('dName').textContent = d.name;
+  showNode(d.start, d.options);
+  talkedTo.add(key);
+  unlock('talk1');
+  if (talkedTo.size >= 5) unlock('talkAll');
+  renderDialogBtnStates();
+}
+function showNode(text, options, isResponse){
+  document.getElementById('dText').textContent = text;
+  const b = document.getElementById('dBtns');
+  b.innerHTML = '';
+  if (isResponse){
+    const back = document.createElement('button');
+    back.className='btn'; back.textContent='← Назад к вопросам';
+    back.onclick = ()=>showNode(currentNpc.tree.start, currentNpc.tree.options);
+    b.appendChild(back);
+    const close = document.createElement('button');
+    close.className='btn'; close.textContent='Закрыть';
+    close.onclick = closeDialog;
+    b.appendChild(close);
+    return;
+  }
+  options.forEach((o,i)=>{
+    const btn = document.createElement('button');
+    btn.className='btn';
+    const spent = o.once && spentOnce.has(currentNpc.key+':'+i);
+    btn.textContent = o.t + (spent ? ' ✔' : '');
+    btn.disabled = spent;
+    btn.onclick = ()=>{
+      if (o.money && o.once && !spentOnce.has(currentNpc.key+':'+i)){
+        spentOnce.add(currentNpc.key+':'+i);
+        player.coins += o.money; checkCoins(); renderShop();
+        toast('Получено ' + o.money + ' монет!');
+      }
+      if (o.r) showNode(o.r, null, true);
+    };
+    b.appendChild(btn);
+  });
+}
+const spentOnce = new Set();
+function renderDialogBtnStates(){}
+function closeDialog(){ document.getElementById('dialog').style.display='none'; currentNpc=null; }
+function checkCoins(){
+  if (player.coins>=50) unlock('coins50');
+  if (player.coins>=150) unlock('coins150');
+}
+
+// ============ СЦЕНА ============
+function init(){
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0a0c12);
+  scene.fog = new THREE.Fog(0x0a0c12, 10, RES.fogDist);
+  camera = new THREE.PerspectiveCamera(fovWide?80:65, innerWidth/innerHeight, 0.1, 300);
+  renderer = new THREE.WebGLRenderer({ canvas:document.getElementById('c'), antialias:true });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  clock = new THREE.Clock();
+
+  // свет
+  const hemi = new THREE.HemisphereLight(0x334455, 0x0a0a0a, 0.6);
+  scene.add(hemi);
+  const moon = new THREE.DirectionalLight(0x8899bb, 0.5);
+  moon.position.set(30, 50, 20);
+  moon.castShadow = true;
+  moon.shadow.mapSize.set(RES.shadow, RES.shadow);
+  moon.shadow.camera.left=-80; moon.shadow.camera.right=80;
+  moon.shadow.camera.top=80; moon.shadow.camera.bottom=-80;
+  scene.add(moon);
+  scene.userData.moon = moon; scene.userData.hemi = hemi;
+
+  buildWorld();
+  animate();
+}
+
+function brickMat(){ return new THREE.MeshStandardMaterial({ color:0x6b4a35, roughness:0.95, map:makeBrickTexture() }); }
+function concMat(){ return new THREE.MeshStandardMaterial({ color:0x555a60, roughness:0.9, map:makeConcTexture() }); }
+
+function makeBrickTexture(){
+  const c=document.createElement('canvas'); c.width=c.height=256;
+  const g=c.getContext('2d');
+  g.fillStyle='#5b4030'; g.fillRect(0,0,256,256);
+  for(let y=0;y<256;y+=16){
+    const off=(y/16)%2?16:0;
+    for(let x=-16;x<256;x+=32){
+      g.fillStyle=`hsl(${12+Math.random()*14},40%,${24+Math.random()*12}%)`;
+      g.fillRect(x+off+1,y+1,30,14);
+    }
+  }
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return t;
+}
+function makeConcTexture(){
+  const c=document.createElement('canvas'); c.width=c.height=128;
+  const g=c.getContext('2d');
+  g.fillStyle='#4a4f55'; g.fillRect(0,0,128,128);
+  for(let i=0;i<1500;i++){
+    g.fillStyle=`rgba(0,0,0,${Math.random()*0.15})`;
+    g.fillRect(Math.random()*128, Math.random()*128, 2,2);
+  }
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return t;
+}
+
+let torch = null;
+function setTorch(on){
+  if (!torch){
+    torch = new THREE.SpotLight(0xffeebb, 2, 40, 0.5, 0.4);
+    scene.add(torch); scene.add(torch.target);
+  }
+  torch.visible = on;
+}
+
+function buildWorld(){
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(200,200),
+    new THREE.MeshStandardMaterial({ color:0x22261e, roughness:1, map:makeConcTexture() })
+  );
+  ground.material.map.repeat.set(40,40);
+  ground.rotation.x = -Math.PI/2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  const bm = brickMat(), cm = concMat();
+
+  // главное здание «Чикаго» — корпус
+  const wallMat = bm.clone(); wallMat.map = bm.map.clone(); wallMat.map.repeat.set(12,4); wallMat.map.needsUpdate=true;
+  const b = new THREE.Mesh(new THREE.BoxGeometry(40,12,26), wallMat);
+  b.position.set(0,6,0); b.castShadow=b.receiveShadow=true;
+  scene.add(b);
+
+  // вырезаем "вход": делаем портал из трёх боксов вокруг прохода
+  // (просто строим стены с дыркой: передняя стена из двух частей)
+  // Вместо этого: здание полое — строим из отдельных стен
+  scene.remove(b);
+  const T=1;
+  function wall(w,h,d,x,y,z,mat){
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+    m.position.set(x,y,z); m.castShadow=m.receiveShadow=true; scene.add(m);
+    return m;
+  }
+  // полы/крыша
+  wall(42,0.6,28, 0,0.3,0, cm);          // пол
+  wall(42,0.6,28, 0,12.3,0, cm);         // крыша
+  // стены (дырка-вход спереди по центру)
+  wall(42,12,1, 0,6,-14, wallMat);                    // задняя
+  wall(1,12,28, -20.5,6,0, wallMat);                  // левая
+  wall(1,12,28, 20.5,6,0, wallMat);                   // правая
+  wall(16,12,1, -12,6,14, wallMat);                   // фронт слева от входа
+  wall(16,12,1, 12,6,14, wallMat);                    // фронт справа от входа
+  wall(10,3,1, 0,10.5,14, wallMat);                   // фронт над входом
+  // внутренние перегородки
+  wall(20,5,1, -10,2.5,-5, cm);
+  wall(1,5,16, 6,2.5,-6, cm);
+  wall(14,5,1, 12,2.5,2, cm);
+
+  // вывеска «ЧИКАГО»
+  const signCanvas = document.createElement('canvas');
+  signCanvas.width=512; signCanvas.height=128;
+  const sg=signCanvas.getContext('2d');
+  sg.fillStyle='#111'; sg.fillRect(0,0,512,128);
+  sg.fillStyle='#ffcc33'; sg.font='bold 72px Arial'; sg.textAlign='center';
+  sg.fillText('ЧИКАГО', 256, 92);
+  const signTex = new THREE.CanvasTexture(signCanvas);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(18,4.5),
+    new THREE.MeshBasicMaterial({ map:signTex }));
+  sign.position.set(0,9.5,14.6); scene.add(sign);
+
+  // окна (тёмные, немного светятся)
+  const winGeo = new THREE.PlaneGeometry(2,1.6);
+  const winMatA = new THREE.MeshBasicMaterial({ color:0x223344 });
+  const winMatB = new THREE.MeshBasicMaterial({ color:0x666622 });
+  for(let f=0; f<2; f++){
+    const z = f===0 ? 13.45 : -13.45;
+    for(let x=-17; x<=17; x+=4.5){
+      if (Math.abs(x)<4 && f===0) continue;
+      const w = new THREE.Mesh(winGeo, Math.random()<0.15?winMatB:winMatA);
+      w.position.set(x, 6, z); if (f===0) w.rotation.y=Math.PI;
+      scene.add(w);
+    }
+  }
+
+  // мусор: ящики, бочки, болты
+  const crateMat = new THREE.MeshStandardMaterial({ color:0x8a6a3a, roughness:0.9 });
+  for(let i=0;i<14;i++){
+    const s = 0.8+Math.random()*0.8;
+    const cr = new THREE.Mesh(new THREE.BoxGeometry(s,s,s), crateMat);
+    cr.position.set((Math.random()-0.5)*34, s/2, (Math.random()-0.5)*22);
+    cr.rotation.y = Math.random()*Math.PI;
+    cr.castShadow=true; scene.add(cr);
+  }
+  for(let i=0;i<8;i++){
+    const brl = new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,1.2,12),
+      new THREE.MeshStandardMaterial({ color:0x5a3320, roughness:0.8, metalness:0.4 }));
+    brl.position.set((Math.random()-0.5)*36, 0.6, (Math.random()-0.5)*24);
+    brl.castShadow=true; scene.add(brl);
+  }
+  // болты для сбора
+  for(let i=0;i<5;i++){
+    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,0.5,6),
+      new THREE.MeshStandardMaterial({ color:0xaaaaaa, metalness:0.9, roughness:0.3 }));
+    bolt.position.set((Math.random()-0.5)*32, 0.5, (Math.random()-0.5)*20);
+    bolt.userData.bolt = true; scene.add(bolt);
+    bolts.push(bolt);
+  }
+  // монетки на карте
+  for(let i=0;i<25;i++){
+    const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,0.08,16),
+      new THREE.MeshStandardMaterial({ color:0xffd24a, metalness:0.8, roughness:0.25, emissive:0x554400 }));
+    coin.rotation.x = Math.PI/2;
+    const inside = Math.random()<0.7;
+    coin.position.set(
+      inside ? (Math.random()-0.5)*34 : (Math.random()-0.5)*60,
+      0.4,
+      inside ? (Math.random()-0.5)*22 : (Math.random()-0.5)*60
+    );
+    coin.userData.coin = true; scene.add(coin);
+    coinsArr.push(coin);
+  }
+  // фонари у входа
+  [[-6,14],[6,14]].forEach(([x,z])=>{
+    const p = new THREE.PointLight(0xffcc66, 1.2, 25);
+    p.position.set(x, 4, z); scene.add(p);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.25,10,10),
+      new THREE.MeshBasicMaterial({ color:0xffdd88 }));
+    bulb.position.copy(p.position); scene.add(bulb);
+  });
+
+  // NPC
+  const npcDefs = [
+    { key:'guard', name:'Охранник', color:0x2244aa, x:-8, z:8 },
+    { key:'seryi', name:'Серый', color:0x222222, x:2, z:-8 },
+    { key:'vitya', name:'Витёк', color:0x883322, x:10, z:5 },
+    { key:'kostya', name:'Костыль', color:0x666633, x:-14, z:-9 },
+    { key:'lesha', name:'Лёха', color:0x335577, x:15, z:-3 }
+  ];
+  npcDefs.forEach(d=>{
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.4,1.0,6,12),
+      new THREE.MeshStandardMaterial({ color:d.color, roughness:0.8 }));
+    body.position.y = 1.1; body.castShadow=true; g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.28,14,14),
+      new THREE.MeshStandardMaterial({ color:0xd9a678, roughness:0.9 }));
+    head.position.y = 2.05; head.castShadow=true; g.add(head);
+    g.position.set(d.x, 0, d.z);
+    g.userData = { key:d.key, name:d.name, baseY:0, bob:Math.random()*6 };
+    scene.add(g); npcs.push(g);
+  });
+
+  // герой Богдан (виден в отражениях не будет, но добавим для теней — невидим в 1-м лице не рисуем)
+}
+
+const bolts = [], coinsArr = [];
+let boltsCollected = 0;
+
+// ============ УПРАВЛЕНИЕ ============
+document.addEventListener('keydown', e=>{
+  keys[e.code]=true;
+  if (!started) return;
+  if (e.code==='KeyE' && currentNpc===null){
+    const n = nearestNpc();
+    if (n && distTo(n) < 4) openDialog(n.userData.key);
+  }
+  if (e.code==='KeyM') toggle('shop');
+  if (e.code==='KeyN') toggle('achievements');
+  if (e.code==='Escape'){ closeDialog(); toggle('settings'); }
+});
+document.addEventListener('keyup', e=>keys[e.code]=false);
+
+const canvas = document.getElementById('c');
+canvas.addEventListener('click', ()=>{
+  if (started && document.getElementById('dialog').style.display!=='block'
+      && !anyPanelOpen()) canvas.requestPointerLock();
+});
+document.addEventListener('pointerlockchange', ()=>{
+  pointerLocked = document.pointerLockElement===canvas;
+});
+document.addEventListener('mousemove', e=>{
+  if (!pointerLocked || paused) return;
+  player.ry -= e.movementX * 0.002 * sens;
+  player.pitch -= e.movementY * 0.002 * sens;
+  player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch));
+});
+
+function anyPanelOpen(){
+  return ['shop','settings','achievements'].some(id=>document.getElementById(id).style.display==='block');
+}
+function toggle(id){
+  const el = document.getElementById(id);
+  const was = el.style.display==='block';
+  ['shop','settings','achievements'].forEach(x=>document.getElementById(x).style.display='none');
+  el.style.display = was ? 'none' : 'block';
+  paused = !was;
+  if (paused) document.exitPointerLock();
+  if (id==='shop') renderShop();
+}
+function distTo(n){ return Math.hypot(n.position.x-player.x, n.position.z-player.z); }
+function nearestNpc(){
+  let best=null, bd=4;
+  npcs.forEach(n=>{ const d=distTo(n); if(d<bd){bd=d;best=n;} });
+  return best;
+}
+
+// ============ ИГРОВОЙ ЦИКЛ ============
+let tmpV = new THREE.Vector3();
+function animate(){
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  if (started && !paused){
+    // движение
+    const run = keys['ShiftLeft']||keys['ShiftRight'];
+    const spd = player.speed * (run?1.7:1);
+    let dx=0, dz=0;
+    if (keys['KeyW']){ dx-=Math.sin(player.ry); dz-=Math.cos(player.ry); }
+    if (keys['KeyS']){ dx+=Math.sin(player.ry); dz+=Math.cos(player.ry); }
+    if (keys['KeyA']){ dx-=Math.cos(player.ry); dz+=Math.sin(player.ry); }
+    if (keys['KeyD']){ dx+=Math.cos(player.ry); dz-=Math.sin(player.ry); }
+    const len = Math.hypot(dx,dz)||1;
+    player.x += dx/len*spd*dt; player.z += dz/len*spd*dt;
+    // границы карты и стен здания (грубые коллизии)
+    player.x = Math.max(-95, Math.min(95, player.x));
+    player.z = Math.max(-95, Math.min(95, player.z));
+    const inside = Math.abs(player.x)<20 && Math.abs(player.z)<13;
+    if (inside && Math.abs(player.z)>12.5 && Math.abs(player.x)>4.5){
+      player.z = Math.sign(player.z)*12.5; // вход только по центру
+    }
+
+    camera.position.set(player.x, 1.7 + Math.sin(t*10)*(len>0.5?0.03:0), player.z);
+    camera.rotation.order='YXZ';
+    camera.rotation.y = player.ry;
+    camera.rotation.x = player.pitch;
+
+    if (torch && torch.visible){
+      torch.position.copy(camera.position);
+      camera.getWorldDirection(tmpV);
+      torch.target.position.copy(camera.position).add(tmpV.multiplyScalar(10));
+    }
+
+    // сбор монет
+    coinsArr.forEach(c=>{
+      if (c.userData.taken) return;
+      c.rotation.z += dt*3;
+      if (c.position.distanceTo(camera.position) < 1.4){
+        c.userData.taken = true; c.visible=false;
+        player.coins += 5; checkCoins(); renderShop(); beep(700,0.08);
+      }
+    });
+    // болты
+    bolts.forEach(b=>{
+      b.rotation.y += dt*2;
+      if (b.position.distanceTo(camera.position) < 1.4 && !b.userData.taken){
+        b.userData.taken = true; b.visible=false;
+        boltsCollected++; player.coins += 10; checkCoins(); renderShop();
+        toast('🔩 Найден болт ('+boltsCollected+'/5)');
+        if (boltsCollected>=5) unlock('bolts5');
+        beep(600,0.1);
+      }
+    });
+
+    // NPC: покачивание + подсказка
+    npcs.forEach(n=>{
+      n.position.y = Math.sin(t*2+n.userData.bob)*0.06;
+      n.rotation.y = Math.atan2(player.x-n.position.x, player.z-n.position.z);
+    });
+    const near = nearestNpc();
+    document.getElementById('intro').textContent =
+      near && distTo(near)<4 ? 'Нажми [E] — поговорить с ' + near.userData.name :
+      'WASD — ходьба, Мышь — камера, E — говорить, Shift — бег';
+  }
+  renderer.render(scene, camera);
+}
+
+// ============ НАСТРОЙКИ ============
+document.getElementById('sQuality').onchange = e=>{
+  quality = e.target.value;
+  if (quality==='low'){ RES.shadow=512; RES.fogDist=35; renderer.setPixelRatio(1); }
+  else if (quality==='med'){ RES.shadow=1024; RES.fogDist=50; renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); }
+  else { RES.shadow=2048; RES.fogDist=70; renderer.setPixelRatio(Math.min(devicePixelRatio,2)); }
+  applyGraphics();
+};
+document.getElementById('sShadows').onchange = e=>{ shadowOn = e.target.value==='1'; applyGraphics(); };
+document.getElementById('sFog').onchange = e=>{ fogOn = e.target.value==='1'; applyGraphics(); };
+document.getElementById('sSens').oninput = e=>{ sens = +e.target.value; document.getElementById('sensVal').textContent=sens.toFixed(1); };
+document.getElementById('sVol').oninput = e=>{ document.getElementById('volVal').textContent=e.target.value; if(master) master.gain.value = e.target.value/100; };
+document.getElementById('sFovChk').onchange = e=>{
+  fovWide = e.target.checked;
+  camera.fov = fovWide?80:65; camera.updateProjectionMatrix();
+};
+function applyGraphics(){
+  scene.fog.near = 8;
+  scene.fog.far = fogOn ? RES.fogDist : 300;
+  scene.fog.enabled = true;
+  const moon = scene.userData.moon;
+  moon.castShadow = shadowOn;
+  moon.shadow.mapSize.set(RES.shadow, RES.shadow);
+  if (moon.shadow.map){ moon.shadow.map.dispose(); moon.shadow.map=null; }
+}
+
+// ============ СТАРТ ============
+function startGame(){
+  document.getElementById('startScreen').style.display='none';
+  started = true;
+  initAudio();
+  unlock('enter');
+  toast('Добро пожаловать на заброшку «Чикаго», Богдан!');
+  canvas.requestPointerLock();
+}
+window.addEventListener('resize', ()=>{
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+init();
+renderShop();
+renderAch();
+</script>
+</body>
+</html>
