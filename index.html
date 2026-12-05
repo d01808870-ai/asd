@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Заброшка ЧИКАГО — Приключение Богдана</title>
+<style>
+:root{
+  --gold:#ffce54;--panel:rgba(16,18,26,.94);--panel2:rgba(24,27,38,.97);--line:rgba(255,255,255,.14);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#07090d}
+body{font-family:'Segoe UI',Arial,sans-serif;color:#e8eaf0;user-select:none}
+#c{position:fixed;inset:0;display:block}
+.hidden{display:none!important}
+.mbtn{padding:13px 18px;font-size:15px;font-weight:700;letter-spacing:.5px;border:1px solid var(--line);border-radius:10px;
+  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));color:#e8eaf0;cursor:pointer;transition:all .15s}
+.mbtn:hover{background:linear-gradient(180deg,rgba(255,190,80,.22),rgba(255,190,80,.08));border-color:rgba(255,190,80,.5);transform:translateY(-1px)}
+.mbtn.primary{background:linear-gradient(180deg,#ffce54,#e8842a);border-color:#ffce54;color:#221500;font-size:16px}
+.mbtn.primary:hover{filter:brightness(1.1)}
+#titleScreen{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(1200px 700px at 50% 30%,#1d2233 0%,#0a0c12 70%,#050609 100%)}
+.titleCard{width:min(560px,92vw);background:var(--panel2);border:1px solid var(--line);border-radius:18px;
+  padding:38px 42px 30px;text-align:center;box-shadow:0 40px 120px rgba(0,0,0,.7)}
+.titleCard .logo{font-size:44px;font-weight:900;letter-spacing:2px;line-height:1.1;
+  background:linear-gradient(180deg,#fff 0%,#ffb84d 70%,#e8842a 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.titleCard .logo small{display:block;font-size:15px;letter-spacing:7px;color:#9aa2b8;font-weight:600;-webkit-text-fill-color:#9aa2b8;margin-top:8px}
+.titleTag{margin-top:10px;color:#8b93a8;font-size:13px;line-height:1.5}
+.menuBtns{margin-top:28px;display:flex;flex-direction:column;gap:10px}
+#saveInfo{margin-top:16px;font-size:12px;color:#7c8499}
+#loadingScreen{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#07090d}
+#loadBarWrap{width:min(420px,80vw);height:10px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}
+#loadBar{height:100%;width:0%;border-radius:6px;background:linear-gradient(90deg,#ffce54,#e8842a);transition:width .2s}
+#loadText{color:#8b93a8;font-size:13px;letter-spacing:1px}
+#hud{position:fixed;inset:0;z-index:20;pointer-events:none}
+#topbar{position:absolute;top:14px;left:14px;display:flex;gap:8px;pointer-events:auto;align-items:center}
+.hbtn{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);
+  background:var(--panel);color:#e8eaf0;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;backdrop-filter:blur(8px)}
+.hbtn:hover{border-color:rgba(255,190,80,.55);background:rgba(40,44,58,.95)}
+.hbtn .icn{font-size:15px}
+#coinBox{position:absolute;top:14px;right:14px;display:flex;align-items:center;gap:7px;padding:8px 16px;border-radius:10px;
+  background:var(--panel);border:1px solid rgba(255,206,84,.4);backdrop-filter:blur(8px)}
+#coinBox .coinIc{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#f0b53a 60%,#c98d1e);
+  box-shadow:0 0 10px rgba(255,200,90,.55)}
+#coinCount{font-size:17px;font-weight:800;color:#ffce54}
+#crosshair{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border:1.5px solid rgba(255,255,255,.85);
+  border-radius:50%;box-shadow:0 0 6px rgba(0,0,0,.6)}
+#interactHint{position:absolute;left:50%;bottom:26%;transform:translateX(-50%);padding:9px 20px;border-radius:10px;
+  background:var(--panel);border:1px solid rgba(255,206,84,.5);font-size:14px;font-weight:600}
+#interactHint b{color:#ffce54}
+#compass{position:absolute;top:14px;left:50%;transform:translateX(-50%);padding:6px 18px;border-radius:9px;background:var(--panel);
+  border:1px solid var(--line);font-size:12px;color:#9aa2b8;backdrop-filter:blur(8px)}
+#compass b{color:#ffce54}
+#dialogUI{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);width:min(640px,92vw);z-index:30;pointer-events:auto}
+.dialogCard{background:var(--panel2);border:1px solid rgba(255,206,84,.35);border-radius:14px;padding:18px 22px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.dHead{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.dAvatar{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;
+  background:radial-gradient(circle at 35% 30%,#3a4158,#232739);border:2px solid rgba(255,206,84,.45)}
+.dName{font-weight:800;font-size:16px;color:#ffce54}
+.dRole{font-size:12px;color:#8b93a8}
+.dText{font-size:15px;line-height:1.55;min-height:52px;color:#e8eaf0}
+.dOpts{margin-top:12px;display:flex;flex-direction:column;gap:7px}
+.dOpt{text-align:left;padding:10px 14px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.04);
+  color:#e8eaf0;font-size:14px;cursor:pointer;transition:all .12s}
+.dOpt:hover{background:rgba(255,206,84,.14);border-color:rgba(255,206,84,.5);transform:translateX(4px)}
+.dNum{display:inline-block;width:20px;color:#ffce54;font-weight:700}
+.modal{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(4,5,8,.7);backdrop-filter:blur(6px)}
+.modalCard{width:min(640px,94vw);max-height:86vh;display:flex;flex-direction:column;background:var(--panel2);border:1px solid var(--line);
+  border-radius:16px;box-shadow:0 40px 120px rgba(0,0,0,.8);overflow:hidden}
+.modalHead{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:1px solid var(--line)}
+.modalHead h2{font-size:19px;font-weight:800}
+.modalClose{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#e8eaf0;
+  font-size:16px;cursor:pointer}
+.modalClose:hover{background:rgba(218,68,83,.25);border-color:rgba(218,68,83,.6)}
+.modalBody{padding:18px 22px;overflow-y:auto}
+.shopItem{display:flex;align-items:center;gap:14px;padding:13px 16px;margin-bottom:10px;border-radius:12px;
+  border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.shopItem .siIcon{width:46px;height:46px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:24px;
+  background:radial-gradient(circle at 35% 30%,#2c3247,#1a1e2c);border:1px solid var(--line);flex-shrink:0}
+.siInfo{flex:1}
+.siName{font-weight:700;font-size:15px}
+.siDesc{font-size:12.5px;color:#8b93a8;margin-top:3px;line-height:1.45}
+.siLvl{margin-top:5px;font-size:11.5px;color:#37bc9b}
+.buyBtn{padding:9px 18px;border-radius:9px;border:1px solid rgba(255,206,84,.5);background:linear-gradient(180deg,rgba(255,206,84,.2),rgba(255,206,84,.07));
+  color:#ffce54;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap;transition:all .15s}
+.buyBtn:hover:not(:disabled){background:linear-gradient(180deg,#ffce54,#e8842a);color:#221500}
+.buyBtn:disabled{opacity:.45;cursor:not-allowed}
+.achItem{display:flex;gap:14px;align-items:center;padding:13px 16px;margin-bottom:10px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.achItem.locked{opacity:.5}
+.achIcon{width:46px;height:46px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:22px;
+  background:radial-gradient(circle at 35% 30%,#2c3247,#1a1e2c);border:2px solid rgba(255,206,84,.5)}
+.achItem.locked .achIcon{border-color:rgba(255,255,255,.15)}
+.achName{font-weight:700;font-size:14.5px;color:#ffce54}
+.achDesc{font-size:12.5px;color:#8b93a8;margin-top:2px}
+#achToast{position:fixed;top:70px;right:16px;z-index:60;transform:translateX(130%);transition:transform .45s cubic-bezier(.2,.9,.3,1.2)}
+#achToast.show{transform:translateX(0)}
+.achToastCard{display:flex;gap:12px;align-items:center;padding:13px 18px;border-radius:12px;background:linear-gradient(135deg,#242838,#171a26);
+  border:1px solid rgba(255,206,84,.6);box-shadow:0 14px 44px rgba(0,0,0,.6)}
+.achToastCard .atIcon{font-size:26px}
+.atTitle{font-size:11px;letter-spacing:1.5px;color:#ffce54;font-weight:800}
+.atName{font-size:14px;font-weight:700;margin-top:2px}
+.setRow{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.setRow label{font-size:14px;font-weight:600}
+.setRow .setDesc{font-size:11.5px;color:#8b93a8;margin-top:3px;font-weight:400}
+.seg{display:flex;gap:4px;background:rgba(255,255,255,.06);border-radius:9px;padding:3px}
+.seg button{padding:7px 13px;border-radius:7px;border:none;background:transparent;color:#9aa2b8;font-size:12.5px;font-weight:600;cursor:pointer;transition:all .12s}
+.seg button.on{background:linear-gradient(180deg,#ffce54,#e8842a);color:#221500;font-weight:800}
+.toggle{width:46px;height:25px;border-radius:14px;background:rgba(255,255,255,.12);position:relative;cursor:pointer;transition:background .15s}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#9aa2b8;transition:all .15s}
+.toggle.on{background:rgba(55,188,155,.4)}
+.toggle.on::after{left:24px;background:#37bc9b}
+input[type=range]{accent-color:#ffce54}
+#resetSaveBtn{margin-top:14px;width:100%;padding:10px;border-radius:9px;border:1px solid rgba(218,68,83,.5);
+  background:rgba(218,68,83,.12);color:#e57373;font-weight:700;cursor:pointer}
+#resetSaveBtn:hover{background:rgba(218,68,83,.25)}
+#pauseOverlay{position:fixed;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;background:rgba(4,5,8,.55);backdrop-filter:blur(4px)}
+.pauseCard{text-align:center;width:min(340px,92vw)}
+.pauseCard h1{font-size:42px;font-weight:900;letter-spacing:3px;color:#ffce54;text-shadow:0 0 30px rgba(255,190,70,.3)}
+.pauseCard p{margin-top:12px;color:#9aa2b8;font-size:14px}
+#controlsHelp{position:absolute;left:14px;bottom:14px;padding:10px 14px;border-radius:10px;background:rgba(10,12,18,.8);
+  border:1px solid var(--line);font-size:11.5px;color:#9aa2b8;line-height:1.7;backdrop-filter:blur(6px)}
+#controlsHelp b{color:#e8eaf0;font-weight:700}
+#fpsBox{position:absolute;bottom:14px;right:14px;padding:5px 10px;border-radius:7px;background:rgba(10,12,18,.8);border:1px solid var(--line);
+  font-size:11px;color:#37bc9b;font-weight:600}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="titleScreen">
+  <div class="titleCard">
+    <div class="logo">ЗАБРОШКА ЧИКАГО<small>ПРИКЛЮЧЕНИЕ БОГДАНА</small></div>
+    <div class="titleTag">Старое краснокирпичное здание на отшибе. Местные зовут его «Чикаго».<br>Внутри — охранник и очень борзые пацаны. Поговори со всеми.</div>
+    <div class="menuBtns">
+      <button class="mbtn primary" id="btnPlay">ИГРАТЬ</button>
+      <button class="mbtn" id="btnShopTitle">Магазин улучшений</button>
+      <button class="mbtn" id="btnAchTitle">Достижения</button>
+      <button class="mbtn" id="btnSettingsTitle">Настройки</button>
+    </div>
+    <div id="saveInfo">Сохранение: —</div>
+  </div>
+</div>
+
+<div id="loadingScreen" class="hidden">
+  <div style="font-size:30px;font-weight:900;color:#ffce54;letter-spacing:2px">ЗАБРОШКА ЧИКАГО</div>
+  <div id="loadBarWrap"><div id="loadBar"></div></div>
+  <div id="loadText">ПОДГОТОВКА МИРА…</div>
+</div>
+
+<div id="hud" class="hidden">
+  <div id="topbar">
+    <button class="hbtn" id="btnShop"><span class="icn">🛒</span> Магазин</button>
+    <button class="hbtn" id="btnAch"><span class="icn">🏆</span> Достижения</button>
+    <button class="hbtn" id="btnSettings"><span class="icn">⚙</span> Настройки</button>
+  </div>
+  <div id="compass">Зона: <b id="compassText">двор</b></div>
+  <div id="coinBox"><div class="coinIc"></div><span id="coinCount">0</span></div>
+  <div id="crosshair"></div>
+  <div id="interactHint" class="hidden">Нажми <b>E</b> — поговорить</div>
+  <div id="controlsHelp">
+    <b>WASD</b> — движение · <b>Мышь</b> — камера · <b>Shift</b> — бег<br>
+    <b>E</b> — говорить · <b>Пробел</b> — прыжок · <b>ESC</b> — пауза<br>
+    <b>1..4</b> — выбор реплики
+  </div>
+  <div id="fpsBox" class="hidden">FPS: <span id="fpsVal">60</span></div>
+</div>
+
+<div id="dialogUI" class="hidden">
+  <div class="dialogCard">
+    <div class="dHead">
+      <div class="dAvatar" id="dAvatar">👦</div>
+      <div><div class="dName" id="dName">???</div><div class="dRole" id="dRole">—</div></div>
+    </div>
+    <div class="dText" id="dText"></div>
+    <div class="dOpts" id="dOpts"></div>
+  </div>
+</div>
+
+<div id="shopModal" class="modal hidden">
+  <div class="modalCard">
+    <div class="modalHead"><h2>🛒 Магазин улучшений</h2><button class="modalClose" data-close="shopModal">✕</button></div>
+    <div class="modalBody" id="shopList"></div>
+  </div>
+</div>
+
+<div id="achModal" class="modal hidden">
+  <div class="modalCard">
+    <div class="modalHead"><h2>🏆 Достижения <span id="achCounter" style="font-size:13px;color:#8b93a8;font-weight:600"></span></h2><button class="modalClose" data-close="achModal">✕</button></div>
+    <div class="modalBody" id="achList"></div>
+  </div>
+</div>
+
+<div id="settingsModal" class="modal hidden">
+  <div class="modalCard">
+    <div class="modalHead"><h2>⚙ Настройки</h2><button class="modalClose" data-close="settingsModal">✕</button></div>
+    <div class="modalBody">
+      <div class="setRow">
+        <label>Качество графики<div class="setDesc">Тени, разрешение рендера, дальность и эффекты</div></label>
+        <div class="seg" id="segQuality">
+          <button data-q="low">Низкое</button><button data-q="medium">Среднее</button><button data-q="high">Высокое</button><button data-q="ultra">Ультра</button>
+        </div>
+      </div>
+      <div class="setRow">
+        <label>Тени<div class="setDesc">Динамические тени от солнца</div></label>
+        <div class="toggle" id="tglShadows"></div>
+      </div>
+      <div class="setRow">
+        <label>Туман<div class="setDesc">Атмосферный туман вокруг заброшки</div></label>
+        <div class="toggle" id="tglFog"></div>
+      </div>
+      <div class="setRow">
+        <label>Частицы<div class="setDesc">Пыль в воздухе и листопад</div></label>
+        <div class="toggle" id="tglParticles"></div>
+      </div>
+      <div class="setRow">
+        <label>Плавная камера<div class="setDesc">Сглаживание движения мыши</div></label>
+        <div class="toggle" id="tglSmoothing"></div>
+      </div>
+      <div class="setRow">
+        <label>Инверсия Y<div class="setDesc">Мышь вниз — камера вниз</div></label>
+        <div class="toggle" id="tglInvertY"></div>
+      </div>
+      <div class="setRow">
+        <label>Чувствительность мыши</label>
+        <input id="sensSlider" type="range" min="0.3" max="2.5" step="0.1" value="1" style="width:160px">
+      </div>
+      <div class="setRow">
+        <label>Поле зрения (FOV)</label>
+        <input id="fovSlider" type="range" min="60" max="100" step="1" value="75" style="width:160px">
+      </div>
+      <div class="setRow">
+        <label>Громкость звуков</label>
+        <input id="volSlider" type="range" min="0" max="100" step="5" value="60" style="width:160px">
+      </div>
+      <div class="setRow">
+        <label>Показывать FPS</label>
+        <div class="toggle" id="tglFps"></div>
+      </div>
+      <button id="resetSaveBtn">Сбросить сохранение</button>
+    </div>
+  </div>
+</div>
+
+<div id="achToast" class="hidden">
+  <div class="achToastCard"><div class="atIcon" id="atIcon">🏆</div>
+    <div><div class="atTitle">ДОСТИЖЕНИЕ ПОЛУЧЕНО</div><div class="atName" id="atName">—</div></div>
+  </div>
+</div>
+
+<div id="pauseOverlay" class="hidden">
+  <div class="pauseCard">
+    <h1>ПАУЗА</h1>
+    <p>Кликни по экрану или нажми «Продолжить»</p>
+    <div class="menuBtns">
+      <button class="mbtn primary" id="btnResume">Продолжить</button>
+      <button class="mbtn" id="btnShopPause">Магазин улучшений</button>
+      <button class="mbtn" id="btnAchPause">Достижения</button>
+      <button class="mbtn" id="btnSettingsPause">Настройки</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/three.min.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/world.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/dialogues.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
